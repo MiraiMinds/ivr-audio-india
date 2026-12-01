@@ -1,0 +1,21 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -q && sudo apt-get install -y -q ffmpeg shellcheck; else brew install ffmpeg; fi
+      - name: Shellcheck
+        if: runner.os == 'Linux'
+        run: shellcheck ivr-audio tests/run.sh
+      - name: Tests (macOS uses its own bash 3.2)
+        run: /bin/bash tests/run.sh

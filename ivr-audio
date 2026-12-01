@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# ivr-audio: turn a recording into the file an Indian IVR or PBX accepts.
+# https://github.com/MiraiMinds/ivr-audio-india · MIT licence
+#
+# Needs ffmpeg and ffprobe. Works with the bash that ships on macOS (3.2).
+set -euo pipefail
+
+VERSION="0.1.0"
+PRESETS="exotel myoperator asterisk asterisk16 asterisk-alaw asterisk-ulaw g711-alaw g711-ulaw"
+
+usage() {
+  cat <<'EOF'
+ivr-audio: turn a recording into the file an Indian IVR or PBX accepts.
+
+Usage:
+  ivr-audio <preset> <input>... [-o <dir>] [--normalize]   convert files
+  ivr-audio check <preset> <file>...                      say whether files already fit
+  ivr-audio presets                                       list the presets
+  ivr-audio --version
+
+Presets:
+  exotel          WAV, 8 kHz, mono, 16-bit PCM; warns over 2 MB
+  myoperator      MP3, 44.1 kHz, mono, 128 kbps; warns over 5 MB
+  asterisk        WAV, 8 kHz, mono, 16-bit PCM, lowercase .wav (FreePBX too)
+  asterisk16      WAV, 16 kHz, mono, 16-bit PCM, saved as .wav16
+  asterisk-alaw   raw G.711 A-law, 8 kHz, mono, saved as .alaw
+  asterisk-ulaw   raw G.711 mu-law, 8 kHz, mono, saved as .ulaw
+  g711-alaw       WAV holding G.711 A-law (PCMA), 8 kHz, mono
+  g711-ulaw       WAV holding G.711 mu-law (PCMU), 8 kHz, mono
+
+Options:
+  -o <dir>        where to write (default: ./ivr-<preset>/); names keep the
+                  input's name, spaces become hyphens
+  --normalize     also bring loudness to -16 LUFS (EBU R128). Our choice for
+                  phone prompts, not a rule of any platform; off by default.
+
+Examples:
+  ivr-audio exotel greeting.mp3
+  ivr-audio myoperator welcome.m4a holiday.wav -o upload/
+  ivr-audio check asterisk /var/lib/asterisk/sounds/custom/*.wav
+EOF
+}
+
+die() { printf 'ivr-audio: %s\n' "$*" >&2; exit 2; }
+
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 not found. Install ffmpeg: brew install ffmpeg, or apt install ffmpeg."; }
+
+# Sets the target for a preset. RAW files have no header, so only their
+# extension and size can be checked.
+preset() {
+  EXT=""; FMT=""; CODEC=""; PROBE_CODEC=""; RATE=""; BITRATE=""; MAXBYTES=0; RAW=0; LABEL=""
+  case "$1" in
+    exotel)        EXT=wav;   FMT=wav;   CODEC=pcm_s16le;  PROBE_CODEC=pcm_s16le; RATE=8000;  MAXBYTES=2000000; LABEL="Exotel: WAV, 8 kHz, mono, 16-bit" ;;
+    myoperator)    EXT=mp3;   FMT=mp3;   CODEC=libmp3lame; PROBE_CODEC=mp3;       RATE=44100; BITRATE=128000; MAXBYTES=5000000; LABEL="MyOperator: MP3, 44.1 kHz, mono, 128 kbps or less" ;;
+    asterisk)      EXT=wav;   FMT=wav;   CODEC=pcm_s16le;  PROBE_CODEC=pcm_s16le; RATE=8000;  LABEL="Asterisk: WAV, 8 kHz, mono, 16-bit PCM" ;;
+    asterisk16)    EXT=wav16; FMT=wav;   CODEC=pcm_s16le;  PROBE_CODEC=pcm_s16le; RATE=16000; LABEL="Asterisk: WAV, 16 kHz, mono, 16-bit PCM (.wav16)" ;;
+    asterisk-alaw) EXT=alaw;  FMT=alaw;  CODEC=pcm_alaw;   PROBE_CODEC=pcm_alaw;  RATE=8000;  RAW=1; LABEL="Asterisk: raw G.711 A-law, 8 kHz (.alaw)" ;;
+    asterisk-ulaw) EXT=ulaw;  FMT=mulaw; CODEC=pcm_mulaw;  PROBE_CODEC=pcm_mulaw; RATE=8000;  RAW=1; LABEL="Asterisk: raw G.711 mu-law, 8 kHz (.ulaw)" ;;
+    g711-alaw)     EXT=wav;   FMT=wav;   CODEC=pcm_alaw;   PROBE_CODEC=pcm_alaw;  RATE=8000;  LABEL="G.711 A-law WAV (PCMA), 8 kHz, mono" ;;
+    g711-ulaw)     EXT=wav;   FMT=wav;   CODEC=pcm_mulaw;  PROBE_CODEC=pcm_mulaw; RATE=8000;  LABEL="G.711 mu-law WAV (PCMU), 8 kHz, mono" ;;
+    *) return 1 ;;
+  esac
+}
+
+human() { awk -v b="$1" 'BEGIN { if (b >= 1000000) printf "%.1f MB", b/1000000; else printf "%d KB", (b+999)/1000 }'; }
+filesize() { wc -c <"$1" | tr -d ' '; }
+
+# check <preset> <file>: prints one line, returns 1 if the file does not fit.
+check_one() {
+  local name="$1" file="$2" problems="" ext size codec rate ch br dur
+  [ -f "$file" ] || { printf 'FAIL  %s: no such file\n' "$file"; return 1; }
+  ext="${file##*.}"
+  [ "$ext" = "$EXT" ] || problems="${problems}extension .$ext, wants .$EXT; "
+  size=$(filesize "$file")
+  if [ "$RAW" = 1 ]; then
+    dur=$(awk -v b="$size" -v r="$RATE" 'BEGIN { printf "%.1f", b/r }')
+    info="raw, ${dur} s at $RATE Hz, $(human "$size")"
+  else
+    codec=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" || true)
+    rate=$(ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of default=nw=1:nk=1 "$file" || true)
+    ch=$(ffprobe -v error -select_streams a:0 -show_entries stream=channels -of default=nw=1:nk=1 "$file" || true)
+    dur=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$file" | awk '{ printf "%.1f", $1 }' || true)
+    [ -n "$codec" ] || { printf 'FAIL  %s: not an audio file ffprobe can read\n' "$file"; return 1; }
+    [ "$codec" = "$PROBE_CODEC" ] || problems="${problems}encoding $codec, wants $PROBE_CODEC; "
+    [ "$rate" = "$RATE" ] || problems="${problems}$rate Hz, wants $RATE Hz; "
+    [ "$ch" = "1" ] || problems="${problems}$ch channels, wants mono; "
+    if [ -n "$BITRATE" ]; then
+      br=$(ffprobe -v error -select_streams a:0 -show_entries stream=bit_rate -of default=nw=1:nk=1 "$file" || true)
+      case "$br" in ''|N/A) ;; *) [ "$br" -le "$BITRATE" ] || problems="${problems}$((br / 1000)) kbps, wants $((BITRATE / 1000)) kbps or less; " ;; esac
+    fi
+    info="$codec, $rate Hz, $ch ch, ${dur} s, $(human "$size")"
+  fi
+  if [ "$MAXBYTES" -gt 0 ] && [ "$size" -gt "$MAXBYTES" ]; then
+    problems="${problems}$(human "$size"), over the $(human "$MAXBYTES") limit; "
+  fi
+  if [ -z "$problems" ]; then
+    printf 'ok    %s  (%s)\n' "$file" "$info"
+  else
+    printf 'FAIL  %s: %s\n' "$file" "${problems%; }"
+    return 1
+  fi
+  : "$name"
+}
+
+convert_one() {
+  local name="$1" in="$2" dir="$3" normalize="$4" base out
+  [ -f "$in" ] || { printf 'FAIL  %s: no such file\n' "$in"; return 1; }
+  base=$(basename "$in"); base="${base%.*}"; base=$(printf '%s' "$base" | tr ' \t' '--')
+  out="$dir/$base.$EXT"
+  local filt=()
+  [ "$normalize" = 1 ] && filt=(-af "loudnorm=I=-16:TP=-1.5:LRA=11")
+  local rate_opts=()
+  [ -n "$BITRATE" ] && rate_opts=(-b:a "$((BITRATE / 1000))k")
+  local tag_opts=()
+  [ "$FMT" = mp3 ] && tag_opts=(-id3v2_version 0 -write_xing 0)
+  # -map_metadata -1 and bitexact keep the header plain (no LIST/ID3 chunks),
+  # which the strictest readers prefer.
+  ffmpeg -nostdin -hide_banner -loglevel error -y -i "$in" -map 0:a:0 -vn \
+    ${filt[@]+"${filt[@]}"} -ac 1 -ar "$RATE" -c:a "$CODEC" ${rate_opts[@]+"${rate_opts[@]}"} \
+    -map_metadata -1 -fflags +bitexact -flags:a +bitexact ${tag_opts[@]+"${tag_opts[@]}"} \
+    -f "$FMT" "$out" || { printf 'FAIL  %s: ffmpeg could not convert it\n' "$in"; return 1; }
+  check_one "$name" "$out"
+}
+
+main() {
+  [ $# -gt 0 ] || { usage; exit 2; }
+  case "$1" in
+    -h|--help|help) usage; exit 0 ;;
+    -v|--version) printf 'ivr-audio %s\n' "$VERSION"; exit 0 ;;
+    presets)
+      for p in $PRESETS; do preset "$p"; printf '%-14s %s\n' "$p" "$LABEL"; done; exit 0 ;;
+    check)
+      shift; [ $# -ge 2 ] || die "usage: ivr-audio check <preset> <file>..."
+      need ffprobe
+      local name="$1"; shift
+      preset "$name" || die "unknown preset '$name'. Run: ivr-audio presets"
+      local rc=0 f
+      for f in "$@"; do check_one "$name" "$f" || rc=1; done
+      exit $rc ;;
+  esac
+  local name="$1"; shift
+  preset "$name" || die "unknown preset '$name'. Run: ivr-audio presets"
+  need ffmpeg; need ffprobe
+  local dir="" normalize=0 inputs=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -o) [ $# -ge 2 ] || die "-o needs a directory"; dir="$2"; shift 2 ;;
+      --normalize) normalize=1; shift ;;
+      -*) die "unknown option $1" ;;
+      *) inputs+=("$1"); shift ;;
+    esac
+  done
+  [ ${#inputs[@]} -gt 0 ] || die "no input files"
+  [ -n "$dir" ] || dir="./ivr-$name"
+  mkdir -p "$dir"
+  local rc=0 f
+  for f in "${inputs[@]}"; do convert_one "$name" "$f" "$dir" "$normalize" || rc=1; done
+  exit $rc
+}
+
+main "$@"

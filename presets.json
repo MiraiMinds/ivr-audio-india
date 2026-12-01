@@ -1,0 +1,139 @@
+{
+  "version": "0.1.0",
+  "presets": [
+    {
+      "preset": "exotel",
+      "platform": "Exotel",
+      "extension": "wav",
+      "container": "wav",
+      "codec": "pcm_s16le",
+      "sample_rate": 8000,
+      "channels": 1,
+      "bit_depth": 16,
+      "max_bytes": 2000000,
+      "ffmpeg": "-ar 8000 -ac 1 -c:a pcm_s16le",
+      "note": "Greeting applet: under 2 MB. Newer developer docs allow 5 MB; the stricter limit is checked.",
+      "sources": [
+        "https://support.exotel.com/support/solutions/articles/84548-i-intend-to-play-a-dynamic-audio-message-to-my-caller-how-do-i-do-it-",
+        "https://support.exotel.com/support/solutions/articles/3000100184-greeting-applet",
+        "https://developer.exotel.com/docs/call-support/call-features/greeting-message"
+      ],
+      "read": "2026-11-30"
+    },
+    {
+      "preset": "myoperator",
+      "platform": "MyOperator",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sample_rate": 44100,
+      "channels": 1,
+      "max_bitrate": 128000,
+      "max_bytes": 5000000,
+      "ffmpeg": "-ar 44100 -ac 1 -c:a libmp3lame -b:a 128k",
+      "note": "IVR sounds: .mp3 only, up to 5 MB. Audio Library allows 10 MB; music on hold fails over 2 MB.",
+      "sources": [
+        "https://support.myoperator.com/portal/en/kb/articles/how-can-i-add-or-edit-sounds-in-my-ivr",
+        "https://support.myoperator.com/portal/en/kb/articles/how-can-i-test-if-my-ivr-is-working",
+        "https://support.myoperator.com/portal/en/kb/articles/what-should-i-do-when-wrong-ivr-is-playing-on-my-service-number-24-8-2025"
+      ],
+      "read": "2026-11-30"
+    },
+    {
+      "preset": "asterisk",
+      "platform": "Asterisk, FreePBX",
+      "extension": "wav",
+      "container": "wav",
+      "codec": "pcm_s16le",
+      "sample_rate": 8000,
+      "channels": 1,
+      "bit_depth": 16,
+      "ffmpeg": "-ar 8000 -ac 1 -c:a pcm_s16le",
+      "note": "Lowercase .wav; .WAV in capitals is read as GSM.",
+      "sources": [
+        "https://github.com/asterisk/asterisk/blob/master/formats/format_wav.c",
+        "https://github.com/asterisk/asterisk/blob/master/formats/format_wav_gsm.c",
+        "https://docs.asterisk.org/Operation/Asterisk-Audio-and-Video-Capabilities/"
+      ],
+      "read": "2026-11-30"
+    },
+    {
+      "preset": "asterisk16",
+      "platform": "Asterisk",
+      "extension": "wav16",
+      "container": "wav",
+      "codec": "pcm_s16le",
+      "sample_rate": 16000,
+      "channels": 1,
+      "bit_depth": 16,
+      "ffmpeg": "-ar 16000 -ac 1 -c:a pcm_s16le -f wav",
+      "note": "16 kHz WAV is read from the .wav16 extension.",
+      "sources": [
+        "https://github.com/asterisk/asterisk/blob/master/formats/format_wav.c"
+      ],
+      "read": "2026-11-30"
+    },
+    {
+      "preset": "asterisk-alaw",
+      "platform": "Asterisk",
+      "extension": "alaw",
+      "container": "raw",
+      "codec": "pcm_alaw",
+      "sample_rate": 8000,
+      "channels": 1,
+      "ffmpeg": "-ar 8000 -ac 1 -f alaw",
+      "note": "Raw, no header. Played as is on A-law calls.",
+      "sources": [
+        "https://docs.asterisk.org/Operation/Asterisk-Audio-and-Video-Capabilities/",
+        "https://wazo-platform.org/uc-doc/administration/sound_files/"
+      ],
+      "read": "2026-11-30"
+    },
+    {
+      "preset": "asterisk-ulaw",
+      "platform": "Asterisk",
+      "extension": "ulaw",
+      "container": "raw",
+      "codec": "pcm_mulaw",
+      "sample_rate": 8000,
+      "channels": 1,
+      "ffmpeg": "-ar 8000 -ac 1 -f mulaw",
+      "note": "Raw, no header. Played as is on μ-law calls.",
+      "sources": [
+        "https://docs.asterisk.org/Operation/Asterisk-Audio-and-Video-Capabilities/",
+        "https://wazo-platform.org/uc-doc/administration/sound_files/"
+      ],
+      "read": "2026-11-30"
+    },
+    {
+      "preset": "g711-alaw",
+      "platform": "A PBX or SIP line on PCMA",
+      "extension": "wav",
+      "container": "wav",
+      "codec": "pcm_alaw",
+      "sample_rate": 8000,
+      "channels": 1,
+      "ffmpeg": "-ar 8000 -ac 1 -c:a pcm_alaw",
+      "note": "For systems that ask for an A-law WAV. Asterisk's WAV reader takes PCM only.",
+      "sources": [
+        "https://www.itu.int/rec/T-REC-G.711"
+      ],
+      "read": "2026-11-30"
+    },
+    {
+      "preset": "g711-ulaw",
+      "platform": "A PBX or SIP line on PCMU",
+      "extension": "wav",
+      "container": "wav",
+      "codec": "pcm_mulaw",
+      "sample_rate": 8000,
+      "channels": 1,
+      "ffmpeg": "-ar 8000 -ac 1 -c:a pcm_mulaw",
+      "note": "For systems that ask for a μ-law WAV. Asterisk's WAV reader takes PCM only.",
+      "sources": [
+        "https://www.itu.int/rec/T-REC-G.711"
+      ],
+      "read": "2026-11-30"
+    }
+  ]
+}
