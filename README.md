@@ -12,6 +12,8 @@ FAIL  Welcome Message.mp3: extension .mp3, wants .wav; encoding mp3, wants pcm_s
 
 Most refused uploads are a 44.1 kHz or 48 kHz stereo file, a phone's `.m4a` voice memo, or a WAV that isn't plain 16-bit PCM.
 
+Just one file, and no terminal? The [IVR audio converter](https://voice.miraiminds.co/tools/ivr-audio-converter) does the same checks and the WAV/G.711 conversions in your browser, without uploading the file (no MP3 there).
+
 ## Install
 
 You need ffmpeg (`brew install ffmpeg` on a Mac, `sudo apt install ffmpeg` on Debian or Ubuntu).
