@@ -14,7 +14,7 @@ Most refused uploads are a 44.1 kHz or 48 kHz stereo file, a phone's `.m4a` voic
 
 Just one file, and no terminal? The [IVR audio converter](https://voice.miraiminds.co/tools/ivr-audio-converter) does the same checks and the WAV/G.711 conversions in your browser, without uploading the file (no MP3 there).
 
-[![The browser converter checking a 48 kHz stereo MP3 against Exotel, MyOperator and Asterisk](docs/browser-converter.png)](https://voice.miraiminds.co/tools/ivr-audio-converter)
+[![The browser converter checking an MP3 against Exotel, MyOperator and Asterisk, trimming its silence and making eight phone files](docs/browser-converter.png)](https://voice.miraiminds.co/tools/ivr-audio-converter)
 
 ## Install
 
