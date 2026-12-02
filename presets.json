@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "presets": [
     {
       "preset": "exotel",
@@ -104,6 +104,38 @@
         "https://wazo-platform.org/uc-doc/administration/sound_files/"
       ],
       "read": "2026-11-30"
+    },
+    {
+      "preset": "asterisk-sln",
+      "platform": "Asterisk",
+      "extension": "sln",
+      "container": "raw",
+      "codec": "pcm_s16le",
+      "sample_rate": 8000,
+      "channels": 1,
+      "bit_depth": 16,
+      "ffmpeg": "-ar 8000 -ac 1 -f s16le",
+      "note": "Raw 16-bit signed linear, no header; Asterisk reads 8 kHz from .sln.",
+      "sources": [
+        "https://docs.asterisk.org/Operation/Asterisk-Audio-and-Video-Capabilities/"
+      ],
+      "read": "2026-12-02"
+    },
+    {
+      "preset": "asterisk-sln16",
+      "platform": "Asterisk",
+      "extension": "sln16",
+      "container": "raw",
+      "codec": "pcm_s16le",
+      "sample_rate": 16000,
+      "channels": 1,
+      "bit_depth": 16,
+      "ffmpeg": "-ar 16000 -ac 1 -f s16le",
+      "note": "Raw 16-bit signed linear, no header; Asterisk reads 16 kHz from .sln16.",
+      "sources": [
+        "https://docs.asterisk.org/Operation/Asterisk-Audio-and-Video-Capabilities/"
+      ],
+      "read": "2026-12-02"
     },
     {
       "preset": "g711-alaw",

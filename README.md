@@ -51,6 +51,8 @@ ivr-audio presets
 | `asterisk16` | WAV, 16 kHz, mono, 16-bit PCM, `.wav16` | format, rate, channels, extension | 16 kHz WAV is read from the `.wav16` extension [7] |
 | `asterisk-alaw` | raw G.711 A-law, 8 kHz, `.alaw` | extension (raw files have no header) | Played as is on calls using A-law [9][10] |
 | `asterisk-ulaw` | raw G.711 μ-law, 8 kHz, `.ulaw` | extension (raw files have no header) | Played as is on calls using μ-law [9][10] |
+| `asterisk-sln` | raw signed linear (16-bit), 8 kHz, `.sln` | extension (raw files have no header) | Asterisk reads raw 16-bit signed linear files; 8 kHz is `.sln` [9] |
+| `asterisk-sln16` | raw signed linear (16-bit), 16 kHz, `.sln16` | extension (raw files have no header) | 16 kHz signed linear is `.sln16` [9] |
 | `g711-alaw` | WAV holding G.711 A-law (PCMA), 8 kHz | format, rate, channels | For a PBX or SIP line that asks for A-law WAV [11] |
 | `g711-ulaw` | WAV holding G.711 μ-law (PCMU), 8 kHz | format, rate, channels | For a PBX or SIP line that asks for μ-law WAV [11] |
 

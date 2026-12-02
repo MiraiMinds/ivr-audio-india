@@ -23,7 +23,7 @@ ff -f lavfi -i "sine=frequency=500:duration=2:sample_rate=44100" -ac 2 -c:a pcm_
 # Over two minutes of 8 kHz 16-bit audio: past Exotel's 2 MB.
 ff -f lavfi -i "sine=frequency=400:duration=130:sample_rate=8000" -ac 1 -c:a pcm_s16le "long.wav"
 
-for p in exotel myoperator asterisk asterisk16 asterisk-alaw asterisk-ulaw g711-alaw g711-ulaw; do
+for p in exotel myoperator asterisk asterisk16 asterisk-alaw asterisk-ulaw asterisk-sln asterisk-sln16 g711-alaw g711-ulaw; do
   expect_ok "$tool" "$p" greeting.mp3 memo.m4a "after hours.wav" -o "out-$p"
 done
 
@@ -49,6 +49,10 @@ hdr="$(head -c 44 out-asterisk/greeting.wav | LC_ALL=C tr -c '[:print:]' '.')"
 case "$hdr" in RIFF????WAVEfmt*data*) ok "asterisk header is plain RIFF/fmt/data";; *) bad "asterisk header: $hdr";; esac
 # Raw G.711: one byte a sample, so 3 s at 8 kHz is 24,000 bytes.
 same "$(wc -c < out-asterisk-alaw/greeting.alaw | tr -d ' ')" 24000 "alaw raw bytes"
+# Raw signed linear: two bytes a sample, so 3 s is 48,000 bytes at 8 kHz and 96,000 at 16 kHz.
+same "$(wc -c < out-asterisk-sln/greeting.sln | tr -d ' ')" 48000 "sln raw bytes"
+same "$(wc -c < out-asterisk-sln16/greeting.sln16 | tr -d ' ')" 96000 "sln16 raw bytes"
+expect_ok   "$tool" check asterisk-sln out-asterisk-sln/greeting.sln
 
 # check: the originals do not fit, the converted files do, size limits are enforced.
 expect_fail "$tool" check exotel greeting.mp3
